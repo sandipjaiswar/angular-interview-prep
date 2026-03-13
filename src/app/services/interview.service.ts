@@ -58,6 +58,11 @@ export class InterviewService {
   }
 
   async submitAnswer(answerText: string) {
+    // Prevent double-submit while an evaluation is already running
+    if (this.isEvaluating()) {
+      return;
+    }
+
     const question = this.currentQuestion();
     if (!question) return;
 
@@ -73,7 +78,19 @@ export class InterviewService {
     try {
       const feedback: Feedback = this.ai.evaluateAnswer(answer);
       this.lastFeedback.set(feedback);
-      this.history.update((prev: Feedback[]) => [feedback, ...prev]);
+
+      this.history.update((prev: Feedback[]) => {
+        const last = prev[0];
+        // Skip if last entry is for the same question with the same answer text
+        if (
+          last &&
+          last.answer.questionId === feedback.answer.questionId &&
+          last.answer.answerText.trim() === feedback.answer.answerText.trim()
+        ) {
+          return prev;
+        }
+        return [feedback, ...prev];
+      });
     } finally {
       this.isEvaluating.set(false);
     }
