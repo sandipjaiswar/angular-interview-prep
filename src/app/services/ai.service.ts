@@ -50,30 +50,20 @@ export class AiService {
   }
 
   /**
-   * Mock evaluation of an answer.
-   * Returns a Feedback object synchronously for now.
+   * Mock evaluation of an answer using the lightweight text-based "AI" plugin.
+   * Treats higher scores as more likely correct.
    */
   evaluateAnswer(answer: AnswerWithQuestion): Feedback {
-    const text = answer.answerText.trim();
-    const lengthScore = Math.min(10, Math.max(1, Math.floor(text.length / 80)));
-    const hasKeywords =
-      /observable|subject|component|lifecycle|change detection|pipe|provider|dependency injection|signal/i.test(
-        text
-      );
-
-    const score = Math.min(10, lengthScore + (hasKeywords ? 2 : 0));
+    const simple = this.evaluateAnswerText(
+      answer.question.text,
+      answer.answerText
+    );
 
     return {
       answer,
-      score,
-      comments:
-        score >= 8
-          ? 'Strong answer with good coverage of core Angular concepts.'
-          : score >= 5
-          ? 'Decent answer, but some important details are missing.'
-          : 'Your answer is too high-level. Add more specifics and examples.',
-      suggestedImprovement:
-        'Structure your answer with definition, why it matters, how it works, and a short code example.',
+      score: simple.score,
+      comments: simple.feedback,
+      suggestedImprovement: simple.improvement,
     };
   }
 
