@@ -87,6 +87,9 @@ import { SpeechService } from '../../services/speech.service';
               rows="8"
               placeholder="Write your structured answer here..."
             ></textarea>
+            <mat-error *ngIf="validationError">
+              {{ validationError }}
+            </mat-error>
           </mat-form-field>
         </mat-card-content>
 
@@ -164,31 +167,31 @@ import { SpeechService } from '../../services/speech.service';
       .question-card {
         margin-bottom: 16px;
       }
-
+  
       .header-main {
         width: 100%;
         display: flex;
         flex-direction: column;
         gap: 8px;
       }
-
+  
       .header-meta {
         display: flex;
         flex-direction: column;
         gap: 4px;
       }
-
+  
       .label {
         font-size: 11px;
         text-transform: uppercase;
         opacity: 0.8;
       }
-
+  
       .question-text {
         font-size: 16px;
         margin-bottom: 16px;
       }
-
+  
       .voice-controls {
         display: flex;
         flex-wrap: wrap;
@@ -196,7 +199,26 @@ import { SpeechService } from '../../services/speech.service';
         align-items: center;
         margin-bottom: 16px;
       }
-
+  
+      .answer-field {
+        width: 100%;
+      }
+  
+      .feedback-card {
+        margin-top: 24px;
+      }
+  
+      .feedback-text {
+        margin-top: 12px;
+      }
+  
+      mat-card-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+  
       .recording-indicator {
         display: inline-flex;
         align-items: center;
@@ -206,7 +228,7 @@ import { SpeechService } from '../../services/speech.service';
         letter-spacing: 0.08em;
         color: #e53935;
       }
-
+  
       .dot {
         width: 8px;
         height: 8px;
@@ -214,7 +236,7 @@ import { SpeechService } from '../../services/speech.service';
         background-color: #e53935;
         animation: pulse 1s infinite;
       }
-
+  
       @keyframes pulse {
         0% {
           transform: scale(1);
@@ -229,23 +251,29 @@ import { SpeechService } from '../../services/speech.service';
           opacity: 1;
         }
       }
-
-      .answer-field {
-        width: 100%;
-      }
-
-      .feedback-card {
-        margin-top: 24px;
-      }
-
-      .feedback-text {
-        margin-top: 12px;
-      }
-
-      mat-card-actions {
-        display: flex;
-        align-items: center;
-        gap: 12px;
+  
+      @media (max-width: 768px) {
+        .header-main {
+          gap: 12px;
+        }
+  
+        .voice-controls {
+          flex-direction: column;
+          align-items: stretch;
+        }
+  
+        .voice-controls button {
+          width: 100%;
+        }
+  
+        mat-card-actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+  
+        mat-card-actions button {
+          width: 100%;
+        }
       }
     `,
   ],
@@ -264,6 +292,7 @@ export class InterviewPageComponent {
   }
 
   answerText = '';
+  validationError: string | null = null;
   readonly questionsPerSession = 10;
 
   isRecording = false;
@@ -326,7 +355,23 @@ export class InterviewPageComponent {
 
   submit() {
     const text = this.answerText.trim();
-    if (!text || !this.question()) return;
+    if (!this.question()) {
+      return;
+    }
+
+    // Basic validation: require at least 20 characters and 3 words
+    if (!text) {
+      this.validationError = 'Please provide an answer before submitting.';
+      return;
+    }
+    const wordCount = text.split(/\s+/).filter(Boolean).length;
+    if (text.length < 20 || wordCount < 3) {
+      this.validationError =
+        'Your answer is too short. Try to give at least a couple of sentences explaining the concept.';
+      return;
+    }
+
+    this.validationError = null;
     this.interviewService.submitAnswer(text);
   }
 
