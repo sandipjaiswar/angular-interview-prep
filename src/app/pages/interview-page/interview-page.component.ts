@@ -1,13 +1,14 @@
-import { Component, effect, signal } from '@angular/core';
-import { InterviewService } from '../../services/interview.service';
+import { Component, effect } from '@angular/core';
 import { NgIf } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatIconModule } from '@angular/material/icon';
-import { FormsModule } from '@angular/forms';
+import { InterviewService } from '../../services/interview.service';
 
 @Component({
   standalone: true,
@@ -20,15 +21,30 @@ import { FormsModule } from '@angular/forms';
     MatFormFieldModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    MatProgressBarModule,
     MatIconModule,
   ],
   template: `
     <ng-container *ngIf="question(); else noQuestion">
-      <mat-card>
+      <mat-card class="question-card">
         <mat-card-header>
-          <mat-card-title>Question</mat-card-title>
-          <mat-card-subtitle>{{ question()?.skill }} • {{ question()?.experienceLevel }} years</mat-card-subtitle>
+          <div class="header-main">
+            <div>
+              <mat-card-title>Question {{ questionIndex }} / {{ questionsPerSession }}</mat-card-title>
+              <mat-card-subtitle>
+                {{ question()?.skill }} • {{ question()?.experienceLevel }} years
+              </mat-card-subtitle>
+            </div>
+            <div class="header-meta">
+              <span class="label">Session progress</span>
+              <mat-progress-bar
+                mode="determinate"
+                [value]="progressPercent"
+              ></mat-progress-bar>
+            </div>
+          </div>
         </mat-card-header>
+
         <mat-card-content>
           <p class="question-text">
             {{ question()?.text }}
@@ -78,11 +94,22 @@ import { FormsModule } from '@angular/forms';
       <mat-card *ngIf="feedback()" class="feedback-card">
         <mat-card-header>
           <mat-card-title>AI Feedback</mat-card-title>
-          <mat-card-subtitle>Score: {{ feedback()?.score }} / 10</mat-card-subtitle>
+          <mat-card-subtitle>
+            Score: {{ feedback()?.score }} / 10
+          </mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
-          <p><strong>Comments:</strong> {{ feedback()?.comments }}</p>
-          <p><strong>Suggested improvement:</strong> {{ feedback()?.suggestedImprovement }}</p>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="(feedback()?.score || 0) * 10"
+          ></mat-progress-bar>
+
+          <p class="feedback-text">
+            <strong>Feedback:</strong> {{ feedback()?.comments }}
+          </p>
+          <p class="feedback-text">
+            <strong>Improvement:</strong> {{ feedback()?.suggestedImprovement }}
+          </p>
         </mat-card-content>
       </mat-card>
     </ng-container>
@@ -97,8 +124,8 @@ import { FormsModule } from '@angular/forms';
         </mat-card-header>
         <mat-card-content>
           <p>
-            Go to the Interview Setup page, choose a skill and an experience level,
-            and start a new interview.
+            Go to the Interview Setup page, choose a skill and an experience
+            level, and start a new interview.
           </p>
         </mat-card-content>
       </mat-card>
@@ -106,6 +133,29 @@ import { FormsModule } from '@angular/forms';
   `,
   styles: [
     `
+      .question-card {
+        margin-bottom: 16px;
+      }
+
+      .header-main {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .header-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .label {
+        font-size: 11px;
+        text-transform: uppercase;
+        opacity: 0.8;
+      }
+
       .question-text {
         font-size: 16px;
         margin-bottom: 16px;
@@ -119,6 +169,10 @@ import { FormsModule } from '@angular/forms';
         margin-top: 24px;
       }
 
+      .feedback-text {
+        margin-top: 12px;
+      }
+
       mat-card-actions {
         display: flex;
         align-items: center;
@@ -128,29 +182,40 @@ import { FormsModule } from '@angular/forms';
   ],
 })
 export class InterviewPageComponent {
-  // ✅ use getters that return the signals
-get question() {
+  get question() {
     return this.interviewService.currentQuestion;
   }
-  
+
   get feedback() {
     return this.interviewService.lastFeedback;
   }
-  
+
   get isEvaluating() {
     return this.interviewService.isEvaluating;
   }
 
   answerText = '';
+  readonly questionsPerSession = 10;
 
   constructor(private interviewService: InterviewService) {
     effect(() => {
-      // Clear the previous answer when a new question is loaded
       const q = this.question();
       if (q) {
         this.answerText = '';
       }
     });
+  }
+
+  get answeredCount(): number {
+    return this.interviewService.history().length;
+  }
+
+  get questionIndex(): number {
+    return this.answeredCount + 1;
+  }
+
+  get progressPercent(): number {
+    return Math.min(100, (this.answeredCount / this.questionsPerSession) * 100);
   }
 
   submit() {

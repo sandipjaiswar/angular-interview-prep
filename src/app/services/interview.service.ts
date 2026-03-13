@@ -4,17 +4,26 @@ import { AnswerWithQuestion } from '../models/answer.model';
 import { Feedback } from '../models/feedback.model';
 import { ExperienceLevel, Skill } from '../models/skill.model';
 import { AiService } from './ai.service';
-import { firstValueFrom } from 'rxjs';
+import { QUESTION_BANK } from '../models/question-bank';
 
 @Injectable({ providedIn: 'root' })
 export class InterviewService {
-  private questions = signal<Question[]>(this.buildMockQuestions());
+    private questions = signal<Question[]>(QUESTION_BANK);
+//   private questions = signal<Question[]>(this.buildMockQuestions());
 
   readonly currentQuestion = signal<Question | null>(null);
   readonly lastFeedback = signal<Feedback | null>(null);
   readonly history = signal<Feedback[]>([]);
   readonly isEvaluating = signal(false);
   readonly hasHistory = computed(() => this.history().length > 0);
+  readonly averageScore = computed(() => {
+    const items = this.history();
+    if (!items.length) {
+      return 0;
+    }
+    const total = items.reduce((sum, item) => sum + item.score, 0);
+    return total / items.length;
+  });
 
   private selectedSkill = signal<Skill | null>(null);
   private selectedExperienceLevel = signal<ExperienceLevel | null>(null);
@@ -62,10 +71,9 @@ export class InterviewService {
     };
 
     try {
-      const feedback = await firstValueFrom(this.ai.evaluateAnswer(answer));
+      const feedback: Feedback = this.ai.evaluateAnswer(answer);
       this.lastFeedback.set(feedback);
-      this.history.update((prev) => [feedback, ...prev]);
-      
+      this.history.update((prev: Feedback[]) => [feedback, ...prev]);
     } finally {
       this.isEvaluating.set(false);
     }

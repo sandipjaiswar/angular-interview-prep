@@ -1,11 +1,14 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { NgIf } from '@angular/common';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
+import { MatChipsModule } from '@angular/material/chips';
 import { RouterModule } from '@angular/router';
+import { InterviewService } from './services/interview.service';
 
 @Component({
   selector: 'app-root',
@@ -13,11 +16,13 @@ import { RouterModule } from '@angular/router';
   imports: [
     RouterOutlet,
     RouterModule,
+    NgIf,
     MatToolbarModule,
     MatButtonModule,
     MatIconModule,
     MatSidenavModule,
     MatListModule,
+    MatChipsModule,
   ],
   template: `
     <mat-sidenav-container class="shell">
@@ -48,7 +53,22 @@ import { RouterModule } from '@angular/router';
 
       <mat-sidenav-content>
         <mat-toolbar color="primary" class="toolbar">
-          <span>Angular Interview Preparation</span>
+          <div class="toolbar-left">
+            <span class="app-title">Angular Interview Preparation</span>
+          </div>
+
+          <span class="spacer"></span>
+
+          <div class="toolbar-right" *ngIf="totalAnswered > 0">
+            <mat-chip-listbox class="stats-chips">
+              <mat-chip color="primary" selected>
+                {{ totalAnswered }} Q answered
+              </mat-chip>
+              <mat-chip>
+                Avg score: {{ averageScore | number: '1.0-1' }}/10
+              </mat-chip>
+            </mat-chip-listbox>
+          </div>
         </mat-toolbar>
 
         <main class="content">
@@ -82,6 +102,33 @@ import { RouterModule } from '@angular/router';
         position: sticky;
         top: 0;
         z-index: 2;
+        display: flex;
+        align-items: center;
+      }
+
+      .toolbar-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .app-title {
+        font-weight: 600;
+        letter-spacing: 0.03em;
+      }
+
+      .spacer {
+        flex: 1 1 auto;
+      }
+
+      .toolbar-right {
+        display: flex;
+        align-items: center;
+      }
+
+      .stats-chips {
+        display: flex;
+        gap: 8px;
       }
 
       .content {
@@ -98,4 +145,14 @@ import { RouterModule } from '@angular/router';
     `,
   ],
 })
-export class AppComponent {}
+export class AppComponent {
+  constructor(private interviewService: InterviewService) {}
+
+  get totalAnswered(): number {
+    return this.interviewService.history().length;
+  }
+
+  get averageScore(): number {
+    return this.interviewService.averageScore();
+  }
+}
