@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { InterviewService } from '../../services/interview.service';
+import { SpeechService } from '../../services/speech.service';
 
 @Component({
   standalone: true,
@@ -49,6 +50,33 @@ import { InterviewService } from '../../services/interview.service';
           <p class="question-text">
             {{ question()?.text }}
           </p>
+
+          <div class="voice-controls">
+            <button
+              mat-stroked-button
+              color="primary"
+              type="button"
+              (click)="playQuestion()"
+            >
+              <mat-icon>volume_up</mat-icon>
+              Listen to question
+            </button>
+
+            <button
+              mat-stroked-button
+              color="accent"
+              type="button"
+              (click)="toggleRecording()"
+            >
+              <mat-icon>{{ isRecording ? 'mic_off' : 'mic' }}</mat-icon>
+              {{ isRecording ? 'Stop recording' : 'Answer with voice' }}
+            </button>
+
+            <span class="recording-indicator" *ngIf="isRecording">
+              <span class="dot"></span>
+              Listening...
+            </span>
+          </div>
 
           <mat-form-field appearance="outline" class="answer-field">
             <mat-label>Your answer</mat-label>
@@ -161,6 +189,47 @@ import { InterviewService } from '../../services/interview.service';
         margin-bottom: 16px;
       }
 
+      .voice-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+
+      .recording-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #e53935;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #e53935;
+        animation: pulse 1s infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.6);
+          opacity: 0.4;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
       .answer-field {
         width: 100%;
       }
@@ -197,7 +266,12 @@ export class InterviewPageComponent {
   answerText = '';
   readonly questionsPerSession = 10;
 
-  constructor(private interviewService: InterviewService) {
+  isRecording = false;
+
+  constructor(
+    private interviewService: InterviewService,
+    private speechService: SpeechService
+  ) {
     effect(() => {
       const q = this.question();
       if (q) {
@@ -216,6 +290,38 @@ export class InterviewPageComponent {
 
   get progressPercent(): number {
     return Math.min(100, (this.answeredCount / this.questionsPerSession) * 100);
+  }
+
+  playQuestion() {
+    const q = this.question();
+    if (!q) {
+      return;
+    }
+    this.speechService.speak(q.text);
+  }
+
+  toggleRecording() {
+    if (this.isRecording) {
+      this.speechService.stopListening();
+      this.isRecording = false;
+      return;
+    }
+
+    this.answerText = '';
+    this.isRecording = true;
+
+    const subscription = this.speechService.results$.subscribe((result) => {
+      // Append interim/final results into the textarea
+      if (result.text) {
+        this.answerText = result.text;
+      }
+      if (result.isFinal) {
+        this.isRecording = false;
+        subscription.unsubscribe();
+      }
+    });
+
+    this.speechService.startListening();
   }
 
   submit() {
