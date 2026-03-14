@@ -5,18 +5,18 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({
-  standalone: true,
-  selector: 'app-home-page',
-  imports: [MatCardModule, MatButtonModule, MatIconModule],
-  template: `
+    standalone: true,
+    selector: 'app-home-page',
+    imports: [MatCardModule, MatButtonModule, MatIconModule],
+    template: `
     <section class="hero">
       <mat-card>
-        <mat-card-header>
-          <mat-card-title>Angular Interview Preparation</mat-card-title>
-          <mat-card-subtitle>
-            Practice realistic interview questions with instant AI feedback.
-          </mat-card-subtitle>
-        </mat-card-header>
+      <mat-card-header>
+        <mat-card-title>Angular Interview Preparation</mat-card-title>
+        <mat-card-subtitle>
+            Created by <strong>Sandip Jaiswar</strong> – practice realistic interview questions with instant AI feedback.
+        </mat-card-subtitle>
+       </mat-card-header>
 
         <mat-card-content>
           <p>
@@ -36,8 +36,8 @@ import { MatIconModule } from '@angular/material/icon';
       </mat-card>
     </section>
   `,
-  styles: [
-    `
+    styles: [
+        `
       .hero {
         display: flex;
         justify-content: center;
@@ -54,12 +54,12 @@ import { MatIconModule } from '@angular/material/icon';
         margin-top: 8px;
       }
     `,
-  ],
+    ],
 })
 export class HomePageComponent {
-  constructor(private router: Router) {}
+    constructor(private router: Router) { }
 
-  start() {
-    this.router.navigate(['/setup']);
-  }
+    start() {
+        this.router.navigate(['/setup']);
+    }
 }
